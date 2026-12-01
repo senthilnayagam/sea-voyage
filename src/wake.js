@@ -75,7 +75,8 @@ export class Wake {
           float onHull = step(x, uL * 1.0);
           float side = exp(-pow((y - hb - 0.15) / (0.18 + 0.03 * uB), 2.0)) * onHull;
           foam += side * clamp(U * 0.3, 0.0, 1.0) * 0.85 * uFoam * smoothstep(uL * 1.1, uL * 0.05, x);
-          if (y < hb * 0.96 && x < uL) h = min(h, 0.0) - 0.15;   // inside the hull: keep water below the deck
+          float inside = smoothstep(hb * 1.05, hb * 0.8, y) * step(x, uL);
+          h = mix(h, min(h, 0.0) - 0.1, inside);   // inside the hull: keep water below the deck
           // propeller wash / turbulent centre wake behind the stern
           float xs = x - uL * 0.95;
           if (xs > 0.0){

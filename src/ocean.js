@@ -260,19 +260,24 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
 
         // wake: height map -> slope, plus foam
         vec2 wuv = (vWorld.xz - uWakeCenter) / uWakeSize + 0.5;
-        float wakeFoam = 0.0;
+        float wakeFoam = 0.0; float wakeVar = 0.0; float inWake = 0.0;
         if (all(greaterThan(wuv, vec2(0.002))) && all(lessThan(wuv, vec2(0.998)))){
-          float e = 1.0 / 1024.0; float wpx = uWakeSize * e;
+          float e = 2.0 / 1024.0; float wpx = uWakeSize * e;   // two texels: a smoother gradient
           vec4 w0 = texture2D(uWakeMap, wuv);
           float hx = texture2D(uWakeMap, wuv + vec2(e, 0.0)).r - texture2D(uWakeMap, wuv - vec2(e, 0.0)).r;
           float hz = texture2D(uWakeMap, wuv + vec2(0.0, e)).r - texture2D(uWakeMap, wuv - vec2(0.0, e)).r;
           vec2 edge = smoothstep(0.0, 0.08, wuv) * smoothstep(1.0, 0.92, wuv);
-          slope += vec2(hx, hz) / (2.0 * wpx) * edge.x * edge.y * 2.2;
+          // the wake bends the water gently; its fine structure reads as roughness, not as mirror-sharp facets
+          vec2 ws = vec2(hx, hz) / (2.0 * wpx) * edge.x * edge.y;
+          float wl = length(ws); ws *= min(1.0, 0.22 / max(wl, 1e-4));
+          slope += ws;
+          wakeVar = dot(ws, ws) * 0.6;
           wakeFoam = w0.g * edge.x * edge.y;
+          inWake = smoothstep(0.0, 0.05, wl + w0.g * 0.2) * edge.x * edge.y;
         }
 
         float micro = mix(0.0045, 0.036, windy);
-        float sigma2 = lost + micro * micro; float sigma = sqrt(sigma2);
+        float sigma2 = lost + micro * micro + wakeVar + wakeFoam * 0.004; float sigma = sqrt(sigma2);
         vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
         float ndv = max(dot(n, V), 0.0);
         vec2 ahead = normalize(-V.xz + vec2(1e-5, 0.0));
@@ -330,8 +335,8 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         float sunUp = smoothstep(-0.008, 0.028, Ls.y);
         vec3 sheen = uSpecColor * lobe * sunUp * 0.5;
         float peak = max(sheen.x, max(sheen.y, sheen.z));
-        float sparkle = mix(1.0, facet * 0.92 + 0.08, smoothstep(0.12, 1.1, peak));
-        vec3 raw = sheen * min(1.0, 2.1 / max(peak, 0.0001)) * sparkle;
+        float sparkle = mix(1.0, facet * 0.92 + 0.08, smoothstep(0.12, 1.1, peak) * (1.0 - 0.85 * inWake));
+        vec3 raw = sheen * min(1.0, mix(2.1, 0.9, inWake) / max(peak, 0.0001)) * sparkle;
         // broken dashes of light laid in a column under the sun
         float heading = max(dot(ahead, normalize(Ls.xz + vec2(1e-5, 0.0))), 0.0);
         float column = pow(heading, 260.0) * 0.75 + pow(heading, 38.0) * 0.25;
@@ -339,7 +344,7 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         float reachable = exp(-tilt * tilt / (2.0 * 0.062 * 0.062));
         float torn = vnoiseP(vec2(p.x / 8.0, p.y / 4.0) + uTime * 0.05, 128.0) * vnoiseP(vec2(p.x + p.y, p.y - p.x) / 32.0 - uTime * 0.03, 32.0);
         float dashes = smoothstep(0.08, 0.25, torn) * (facet * 0.5 + 0.5);
-        vec3 path = uSpecColor * column * reachable * dashes * sunUp * 0.22;
+        vec3 path = uSpecColor * column * reachable * dashes * sunUp * 0.22 * (1.0 - 0.7 * inWake);
         vec3 spec = min(raw + path, vec3(22.0));
 
         // lights on the water at night: long soft streaks
