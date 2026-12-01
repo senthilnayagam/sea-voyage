@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Voyage</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1410; }
+  canvas { display: block; }
+  :root { --ink: #f6eee2; --dim: rgba(246, 238, 226, 0.62); --line: rgba(246, 238, 226, 0.22); }
+  .ui { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; color: var(--ink); }
+  #start { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: flex-start; pointer-events: none;
+    background: linear-gradient(90deg, rgba(12, 10, 14, 0.62) 0%, rgba(12, 10, 14, 0.32) 34%, rgba(12, 10, 14, 0) 60%);
+    transition: opacity 1.4s ease; }
+  #start.gone { opacity: 0; }
+  #start .panel { pointer-events: auto; margin: 0 0 7vh 6vw; max-width: 560px; }
+  #start h1 { font-weight: 400; font-size: clamp(42px, 6vw, 76px); letter-spacing: 0.16em; margin: 0 0 6px; text-transform: uppercase; }
+  #start .sub { font-style: italic; color: var(--dim); font-size: 18px; margin-bottom: 34px; letter-spacing: 0.02em; }
+  #start .label { font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--dim); margin: 18px 0 9px; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+  #start .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  #start button.opt { all: unset; cursor: pointer; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 15px; color: var(--dim); transition: all 0.25s; }
+  #start button.opt:hover { color: var(--ink); border-color: rgba(246, 238, 226, 0.5); }
+  #start button.opt.on { color: #1b140e; background: var(--ink); border-color: var(--ink); }
+  #start .go { all: unset; cursor: pointer; margin-top: 34px; display: inline-block; padding: 13px 34px; border: 1px solid rgba(246, 238, 226, 0.8); letter-spacing: 0.3em; text-transform: uppercase; font-size: 13px; transition: all 0.3s; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+  #start .go:hover { background: var(--ink); color: #1b140e; }
+  #start .keys { margin-top: 22px; font-size: 12px; color: var(--dim); font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; letter-spacing: 0.04em; line-height: 1.7; }
+  #toast { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); font-size: 20px; letter-spacing: 0.12em; opacity: 0; transition: opacity 0.8s; pointer-events: none; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5); font-style: italic; }
+  #toast.on { opacity: 1; }
+  #hint { position: fixed; right: 22px; bottom: 18px; font: 12px/1.7 -apple-system, 'Helvetica Neue', Arial, sans-serif; color: rgba(246, 238, 226, 0.75); text-align: right; opacity: 0; transition: opacity 1.2s; pointer-events: none; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+  #hint.on { opacity: 1; }
+  @media (max-height: 640px) { #start h1 { font-size: 40px; } #start .sub { margin-bottom: 14px; } #start .label { margin: 10px 0 6px; } #start .go { margin-top: 16px; } #start .panel { margin-bottom: 4vh; } }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div id="start" class="ui">
+  <div class="panel">
+    <h1>Voyage</h1>
+    <div class="sub">an endless sea, from golden hour into the night</div>
+    <div class="label">Vessel</div>
+    <div class="row" id="vessels"></div>
+    <div class="label">Waters</div>
+    <div class="row" id="locations"></div>
+    <button class="go" id="go">Set sail</button>
+    <div class="keys">C director · 1–6 cameras · drag to look · W/S throttle or trim · A/D steer · V vessel · L waters · T time · M mute</div>
+  </div>
+</div>
+<div id="toast" class="ui"></div>
+<div id="hint" class="ui"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
