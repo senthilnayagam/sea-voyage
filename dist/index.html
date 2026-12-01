@@ -4322,11 +4322,11 @@ uniform vec2 uDDir[ND]; uniform float uDK[ND]; uniform float uDA[ND]; uniform fl
         float wv = sigma2 + windy * 0.0016 + 0.0021;
         float wide = exp(-dot(miss, miss) / (2.0 * wv)) / (6.2832 * wv) * 0.19 * (smoothstep(0.38, 0.62, gust) * 1.2 + 0.4);
         float lobe = (density + wide) * fh / (max(ndv, 0.09) * 4.0 * pow(hy, 4.0));
-        float facet = glints(p, dist);
+        float facet = 1.0;   // golden-line's twinkling facets read as flashing squares from a drone: off
         float sunUp = smoothstep(-0.008, 0.028, Ls.y);
         vec3 sheen = uSpecColor * lobe * sunUp * 0.5;
         float peak = max(sheen.x, max(sheen.y, sheen.z));
-        float sparkle = mix(1.0, min(facet, 3.0) * 0.6 + 0.4, smoothstep(0.12, 1.1, peak) * (1.0 - 0.85 * inWake));
+        float sparkle = 1.0;
         vec3 raw = sheen * min(1.0, mix(uSheenPeak, uSheenPeak * 0.45, inWake) / max(peak, 0.0001)) * sparkle;
         // broken dashes of light laid in a column under the sun
         float heading = max(dot(ahead, normalize(Ls.xz + vec2(1e-5, 0.0))), 0.0);
@@ -4334,7 +4334,7 @@ uniform vec2 uDDir[ND]; uniform float uDK[ND]; uniform float uDA[ND]; uniform fl
         float tilt = abs(Ls.y - sinGraze) * 0.5;   // looking down (or up) away from the sun height leaves no facets to catch it
         float reachable = exp(-tilt * tilt / (2.0 * 0.062 * 0.062));
         float torn = vnoiseP(vec2(p.x / 8.0, p.y / 4.0) + uTime * 0.05, 128.0) * vnoiseP(vec2(p.x + p.y, p.y - p.x) / 32.0 - uTime * 0.03, 32.0);
-        float dashes = smoothstep(0.08, 0.25, torn) * (facet * 0.5 + 0.5);
+        float dashes = smoothstep(0.08, 0.25, torn);
         vec3 path = uSpecColor * column * reachable * dashes * sunUp * 0.12 * (1.0 - 0.7 * inWake);
         vec3 spec = raw + path;
 
@@ -4359,7 +4359,9 @@ uniform vec2 uDDir[ND]; uniform float uDK[ND]; uniform float uDA[ND]; uniform fl
         float shore = smoothstep(1.6, 0.05, depth) * (0.35 + 0.65 * surfBand) * step(-150.0, bed);
         float shoreF = shore * uSurf * smoothstep(0.15, 0.6, ft2 * 0.8 + 0.3 * (1.0 - depth));
         float wf = clamp(wakeFoam, 0.0, 1.5);
-        float wakeF = clamp(wf * smoothstep(0.1, 0.65, ft * 0.5 + ft2 * 0.5 + wf * 0.45), 0.0, 1.0);
+        float fs = fbmP(p * 0.5 + vec2(uTime * 0.03, 0.0), 512.0) * 0.6 + fbmP(p * 0.125, 128.0) * 0.4;
+        fs = mix(fs, 0.5, smoothstep(0.4, 1.5, foot));
+        float wakeF = clamp(wf * smoothstep(0.2, 0.75, fs * 0.8 + wf * 0.35), 0.0, 0.92);
         float foam = clamp(max(max(capF, shoreF), wakeF), 0.0, 1.0) * smoothstep(9000.0, 1500.0, dist);
         vec3 foamCol = vec3(0.92, 0.95, 0.97) * (uSunLight * (max(dot(n, L), 0.0) * 0.8 + 0.2) + uAmbient * 1.4);
 
