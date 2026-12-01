@@ -60,6 +60,7 @@ Videos go to `recordings/` and have no sound. Needs ffmpeg (`brew install ffmpeg
 
 | Key | |
 |---|---|
+| **Esc** | Back to the start screen to choose another vessel or waters; Esc again (or Set sail) resumes |
 | **C** | Director mode on/off. It cuts between shots every 6–10 s with slow moves and shows no UI, so it is ready for screen recording |
 | **1–6** | Drone chase · water level · cliff/lighthouse · on deck · top-down · into the sun |
 | drag / wheel | Look around / zoom |

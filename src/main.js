@@ -154,9 +154,21 @@ soundEl.onclick = (e) => { e.stopPropagation(); setSound(audio.muted); };
 $('soundOpt').onclick = () => setSound(audio.muted);
 let toastTimer = 0;
 function toast(msg) { if (!HUD || director.mode === 'director') return; toastEl.textContent = msg; toastEl.classList.add('on'); toastTimer = 2.4; }
+let hideTimer = 0, sailedOnce = false;
+// Escape: back to the start screen to pick another vessel or waters. The voyage keeps sailing behind it.
+function backToStart() {
+  if (!HUD || !state.started) return;
+  state.started = false;
+  clearTimeout(hideTimer);
+  startEl.classList.remove('hide');
+  requestAnimationFrame(() => startEl.classList.remove('gone'));   // fade back in
+  hintEl.classList.remove('on'); toastEl.classList.remove('on');
+  director.mode = 'manual'; director.cut('chase', { hero: true, dur: 14 });
+  buildChoices();
+}
 function sail() {
-  if (state.started) return; state.started = true;
-  startEl.classList.add('gone'); setTimeout(() => startEl.classList.add('hide'), 1500);
+  if (state.started) return; state.started = true; sailedOnce = true;
+  startEl.classList.add('gone'); clearTimeout(hideTimer); hideTimer = setTimeout(() => startEl.classList.add('hide'), 1500);
   audio.start(); if (audio.pendingVessel || vessel) audio.setVessel(VESSELS[state.vessel]);
   director.setMode('director');
   if (HUD) { hintEl.innerHTML = 'Director mode · press C for manual cameras'; hintEl.classList.add('on'); setTimeout(() => hintEl.classList.remove('on'), 4500); }
@@ -168,6 +180,7 @@ const keys = {};
 addEventListener('keydown', (e) => {
   if (e.repeat) { keys[e.code] = true; return; }
   keys[e.code] = true;
+  if (e.code === 'Escape') { if (state.started) backToStart(); else if (sailedOnce && HUD) sail(); return; }
   if (!state.started && (e.code === 'Enter' || e.code === 'Space')) { sail(); return; }
   if (!state.started) return;
   audio.start();
