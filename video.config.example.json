@@ -1,0 +1,13 @@
+{
+  "res": "1920x1080",
+  "fps": 60,
+  "seconds": 12,
+  "format": "mp4",
+  "warm": 20,
+  "clips": [
+    { "vessel": "yacht", "loc": "med", "time": "golden", "cam": "chase", "out": "recordings/yacht-med-chase.mp4" },
+    { "vessel": "tallship", "loc": "atlantic", "time": "sunset", "cam": "headland", "format": "prores-hq", "out": "recordings/tallship-sunset.mov" },
+    { "vessel": "fishing", "loc": "india", "time": "golden", "cam": "director", "seconds": 30, "format": "mp4-hevc", "out": "recordings/kerala-director.mp4" },
+    { "vessel": "liner", "loc": "fjord", "time": "dusk", "cam": "top", "res": "3840x2160", "fps": 30, "format": "prores-4444", "out": "recordings/fjord-top-4k.mov" }
+  ]
+}

@@ -21,17 +21,35 @@ URL options: `?vessel=fishing|yacht|tallship|launch|liner`, `?loc=tropical|med|i
 
 ```bash
 npm run video -- --width 1920 --height 1080 --fps 60 --seconds 10
-npm run video -- --res 3840x2160 --fps 30 --seconds 20 --vessel tallship --loc fjord --time sunset --cam chase
+npm run video -- --res 3840x2160 --fps 30 --seconds 20 --vessel tallship --loc fjord --time sunset --cam chase --format prores-hq
+npm run video -- --config video.config.example.json
 npm run video -- --help        # every option
 ```
 
 Every frame advances the world by exactly 1/fps seconds, so the video is perfectly smooth at the requested rate
-however long each frame takes to render. Options:
+however long each frame takes to render.
+
+| Format (`--format`) | File | Use |
+|---|---|---|
+| `mp4` (default) | .mp4, H.264 | sharing, web |
+| `mp4-hevc` | .mp4, H.265 | smaller files at the same quality |
+| `prores-proxy`, `prores-lt`, `prores`, `prores-hq`, `prores-4444` | .mov, ProRes 10-bit | editing and grading |
+| `webm` | .webm, VP9 | web |
+| `png` | folder of frames | compositing |
+
+The format can also be implied by the `--out` extension (`.mov` means ProRes HQ, `.webm` means VP9).
+
+**Config file:** `--config file.json` takes the same options as JSON keys (`"res": "3840x2160"` works too), and
+options given on the command line override it. A `"clips"` list renders several videos in one run. Each clip
+inherits the top-level options and can override any of them. See `video.config.example.json`.
+
+Other options:
 - `--cam`: `director` (default, cuts every 6–10 s), `chase`, `water`, `cliff`, `deck`, `rail`, `top` or `headland`
 - `--vessel`, `--loc` and `--time`: as in the URL options above
 - `--warm`: seconds sailed before recording, so the wake has formed (default 20)
-- `--codec prores`: writes a .mov for editing
-- `--headed`: shows the browser window while recording
+- `--crf`: quality for mp4 and webm
+- `--headed`: shows the browser window
+- `--keep-frames`: also keeps the PNG frames
 
 Videos go to `recordings/` and have no sound. Needs ffmpeg (`brew install ffmpeg`) and Google Chrome, or run
 `npx playwright install chromium` once.
