@@ -29,6 +29,11 @@
   #hint { position: fixed; right: 22px; bottom: 18px; font: 12px/1.7 -apple-system, 'Helvetica Neue', Arial, sans-serif; color: rgba(246, 238, 226, 0.75); text-align: right; opacity: 0; transition: opacity 1.2s; pointer-events: none; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
   #hint.on { opacity: 1; }
   @media (max-height: 640px) { #start h1 { font-size: 40px; } #start .sub { margin-bottom: 14px; } #start .label { margin: 10px 0 6px; } #start .go { margin-top: 16px; } #start .panel { margin-bottom: 4vh; } }
+  #sound { position: fixed; left: 18px; bottom: 16px; all: unset; position: fixed; left: 18px; bottom: 16px; cursor: pointer; font: 12px -apple-system, 'Helvetica Neue', Arial, sans-serif; letter-spacing: 0.08em;
+    color: rgba(246, 238, 226, 0.85); padding: 6px 12px; border: 1px solid rgba(246, 238, 226, 0.3); border-radius: 999px; background: rgba(12, 10, 14, 0.35);
+    opacity: 0; pointer-events: none; transition: opacity 0.6s; }
+  #sound.show { opacity: 0.8; pointer-events: auto; } #sound.show:hover { opacity: 1; }
+  #sound.off { color: rgba(246, 238, 226, 0.5); text-decoration: line-through; }
   .hide { display: none !important; }
 </style>
 </head>
@@ -41,12 +46,15 @@
     <div class="row" id="vessels"></div>
     <div class="label">Waters</div>
     <div class="row" id="locations"></div>
+    <div class="label">Sound</div>
+    <div class="row"><button class="opt on" id="soundOpt">On</button></div>
     <button class="go" id="go">Set sail</button>
-    <div class="keys">C director · 1–6 cameras · drag to look · W/S throttle or trim · A/D steer · V vessel · L waters · T time · M mute</div>
+    <div class="keys">C director · 1–6 cameras · drag to look · W/S throttle or trim · A/D steer · V vessel · L waters · T time · M sound on/off</div>
   </div>
 </div>
 <div id="toast" class="ui"></div>
 <div id="hint" class="ui"></div>
+<button id="sound" class="ui" title="Sound on/off (M)">Sound on</button>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
