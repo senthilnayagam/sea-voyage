@@ -38,8 +38,8 @@ export class Land {
     const terrainExtra = (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         { vec3 wp = vHazeWorld;
-          float strata = vnoise(vec2(wp.y * 0.35, (wp.x + wp.z) * 0.003)) * 0.6 + vnoise(vec2(wp.y * 1.6, (wp.x - wp.z) * 0.012)) * 0.4;
-          float mott = fbm3(wp.xz * 0.06) * 0.7 + vnoise(wp.xz * 0.6) * 0.3;
+          float strata = vnoisePP(vec2(wp.y * 0.35, (wp.x + wp.z) / 256.0), vec2(65536.0, 4.0)) * 0.6 + vnoisePP(vec2(wp.y * 1.6, (wp.x - wp.z) / 64.0), vec2(65536.0, 16.0)) * 0.4;
+          float mott = fbmP(wp.xz / 16.0, 64.0) * 0.7 + vnoiseP(wp.xz * 0.625, 640.0) * 0.3;
           diffuseColor.rgb *= 0.72 + 0.5 * mix(mott, strata, 0.5);
           float wet = smoothstep(1.2, 0.1, wp.y) * step(-3.0, wp.y);
           diffuseColor.rgb *= 1.0 - wet * 0.45; }`);

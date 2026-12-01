@@ -42,3 +42,12 @@ the fixes. Source files referenced are in `../golden-line/src`.
   - Foam and noise sample with periodic world coordinates.
 - `src/post.js`: bloom high-pass with a per-pixel contribution cap.
 - `src/main.js`: pixel-ratio budget (2560×1440) and the floating origin stepping in 1024 m tiles.
+- Extra (not in golden-line, whose cameras never look straight down): the sun column now also needs the view
+  elevation to be close to the sun's, so top-down shots no longer show a glitter blob beside the hull.
+
+## Result
+
+In a headless frame-to-frame test of the sun shot (yacht, Mediterranean), the share of water pixels jumping
+more than 40 grey levels between frames dropped from 24% (original), to 14% (first quick fix), to 8.5% (this
+port). The rest is the facets' deliberate twinkle. In the hero shot it is 2.2%. The headless renderer is far
+slower than real time, so judge the final result in a browser on the GPU.

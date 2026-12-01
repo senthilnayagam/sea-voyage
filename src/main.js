@@ -3,6 +3,7 @@ import { VESSELS, LOCATIONS, VESSEL_KEYS, LOCATION_KEYS } from './config.js';
 import { TimeOfDay } from './tod.js';
 import { makeSky } from './sky.js';
 import { Waves, makeOcean } from './ocean.js';
+import { createRippleTexture } from './ripples.js';
 import { Wake } from './wake.js';
 import { Land } from './land.js';
 import { Vessel } from './vessel.js';
@@ -23,7 +24,10 @@ const state = {
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', reversedDepthBuffer: true, preserveDrawingBuffer: Q.has('capture') });
-renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio, 2)));
+// above this many pixels the ratio is trimmed (never below 1) to hold 60 fps on an RTX 4060 (as in golden-line)
+const PIXEL_BUDGET = 2560 * 1440;
+const pixelRatioFor = (w, h) => Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / Math.max(1, w * h))));
+renderer.setPixelRatio(pixelRatioFor(innerWidth, innerHeight));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -53,7 +57,7 @@ const bedCam = new THREE.OrthographicCamera();
 const reflRT = new THREE.WebGLRenderTarget(Math.floor(innerWidth / 2), Math.floor(innerHeight / 2), { type: THREE.HalfFloatType });
 const mirrorCam = new THREE.PerspectiveCamera();
 const reflMatrix = new THREE.Matrix4();
-const ocean = makeOcean(U, waves, { wakeTex: wake.rt.texture, bedTex: bedRT.texture, reflTex: reflRT.texture });
+const ocean = makeOcean(U, waves, { wakeTex: wake.rt.texture, bedTex: bedRT.texture, reflTex: reflRT.texture, rippleTex: createRippleTexture(renderer) });
 scene.add(ocean.mesh);
 const spray = new Spray(U); scene.add(spray.points);
 
@@ -177,14 +181,14 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 });
 addEventListener('wheel', (e) => { director.look.zoom = THREE.MathUtils.clamp(director.look.zoom * Math.exp(-e.deltaY * 0.001), 0.5, 4); }, { passive: true });
 addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pixelRatioFor(innerWidth, innerHeight)); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   const s = renderer.getDrawingBufferSize(new THREE.Vector2()); post.setSize(s.x, s.y); reflRT.setSize(Math.floor(innerWidth / 2), Math.floor(innerHeight / 2));
 });
 
 // ---------- per-frame ----------
 const clock = new THREE.Clock();
 let simT = 0, frame = 0, windSmooth = tod.p.wind;
-const tmpV = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector2();
 const clipPlane = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.05)];
 
 function controls(dt) {
@@ -201,8 +205,8 @@ function controls(dt) {
 
 function rebase() {
   const dx = vessel.x - origin.x, dz = vessel.z - origin.z;
-  if (Math.abs(dx) < 3000 && Math.abs(dz) < 3000) return;
-  const sx = Math.round(dx / 2048) * 2048, sz = Math.round(dz / 2048) * 2048;
+  if (Math.abs(dx) < 1536 && Math.abs(dz) < 1536) return;
+  const sx = Math.round(dx / 1024) * 1024, sz = Math.round(dz / 1024) * 1024;
   origin.x += sx; origin.z += sz;
   spray.shift(sx, sz);
   for (const b of life.birds) b.pos.x -= sx, b.pos.z -= sz;
@@ -228,9 +232,11 @@ function updateUniforms(dt) {
   ou.uWhitecaps.value = p.whitecaps;
   ou.uSurf.value = state.loc === 'fjord' ? 0.1 : 0.35 + 0.65 * THREE.MathUtils.smoothstep(windSmooth, 1, 6);
   ou.uReflMix.value = THREE.MathUtils.lerp(state.loc === 'fjord' ? 0.62 : 0.8, 0.12, THREE.MathUtils.smoothstep(windSmooth, 1.0, 6));
-  ou.uDebug.value = window.__dbg?.ocean || 0;
   if (window.__dbg?.refl != null) ou.uReflMix.value = window.__dbg.refl;
-  ou.uOriginMod.value.set(origin.x % 4096, origin.z % 4096);
+  ou.uWindy.value = THREE.MathUtils.smoothstep(windSmooth, 0.5, 9);
+  ou.uTwinkle.value = (simT * 7) % 4096;
+  ou.uScreenH.value = renderer.getDrawingBufferSize(tmpV2).y;
+  ou.uProj.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]);
   // lights for night reflections
   const lp = ou.uLightPos.value, lc = ou.uLightCol.value; let n = 0;
   const lv = p.lamps;

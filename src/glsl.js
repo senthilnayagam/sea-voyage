@@ -12,6 +12,26 @@ float vnoise(vec2 p){
 }
 float fbm3(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 3; i++){ s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; } return s / 0.875; }
 float fbm5(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; } return s / 0.96875; }
+// periodic noise: P cells per period. World-space patterns use a period of 1024 m, which the floating origin
+// steps by, so nothing pops when the origin moves.
+float vnoiseP(vec2 p, float P){
+  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash12(mod(i, P)), b = hash12(mod(i + vec2(1, 0), P)), c = hash12(mod(i + vec2(0, 1), P)), d = hash12(mod(i + vec2(1, 1), P));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+float vnoisePP(vec2 p, vec2 P){
+  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash12(mod(i, P)), b = hash12(mod(i + vec2(1, 0), P)), c = hash12(mod(i + vec2(0, 1), P)), d = hash12(mod(i + vec2(1, 1), P));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+float fbmP(vec2 p, float P){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * vnoiseP(p, P); p = p * 2.0 + 17.0; P *= 2.0; a *= 0.5; } return s / 0.9375; }
+float foamTexP(vec2 p, float P){
+  vec2 i = floor(p), f = fract(p); float m = 1.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){
+    vec2 g = vec2(x, y); vec2 o = hash22(mod(i + g, P)); m = min(m, length(g + o - f));
+  }
+  return m;
+}
 // cellular-ish foam texture
 float foamTex(vec2 p){
   vec2 i = floor(p), f = fract(p); float m = 1.0;
