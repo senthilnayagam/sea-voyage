@@ -2,6 +2,9 @@
 // and aerial-perspective haze (used by every lit material, so far land fades into the sky behind it).
 
 export const NOISE = /* glsl */ `
+// normalize() of a zero vector is NaN, and one NaN pixel becomes a black box once the bloom spreads it
+vec2 safeNorm2(vec2 v, vec2 fb){ float l = length(v); return l > 1e-5 ? v / l : fb; }
+vec3 safeNorm3(vec3 v, vec3 fb){ float l = length(v); return l > 1e-5 ? v / l : fb; }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float hash13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
 vec2 hash22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
@@ -113,7 +116,7 @@ vec3 skyColor(vec3 d, float detail, float withSun){
     col = mix(col, cc, a);
     // god rays through gaps in the cloud near the sun
     if (uRays > 0.0){
-      vec3 sx = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)));
+      vec3 sx = safeNorm3(cross(uSunDir, vec3(0.0, 1.0, 0.0)), vec3(1.0, 0.0, 0.0));
       vec3 sy = cross(sx, uSunDir);
       float ang = atan(dot(d, sy), dot(d, sx));
       float ray = vnoise(vec2(ang * 22.0, uTime * 0.03)) * vnoise(vec2(ang * 57.0, 3.0));
@@ -123,7 +126,7 @@ vec3 skyColor(vec3 d, float detail, float withSun){
   }
   // the distant squall: a heavy cloud mass with rain shafts under it
   if (uSquall > 0.01){
-    vec2 dz = normalize(d.xz + 1e-5); float c = dot(dz, normalize(uSquallDir.xz));
+    vec2 dz = safeNorm2(d.xz, vec2(1.0, 0.0)); float c = dot(dz, safeNorm2(uSquallDir.xz, vec2(1.0, 0.0)));
     float az = smoothstep(0.93, 0.985, c + 0.012 * vnoise(vec2(atan(dz.y, dz.x) * 40.0, 1.0)));
     float body = az * smoothstep(0.012, 0.045, y) * smoothstep(0.32, 0.12, y + 0.08 * vnoise(vec2(atan(dz.y, dz.x) * 18.0, 2.0)));
     float shafts = az * smoothstep(0.045, 0.02, y) * step(0.0, y + 0.001);
@@ -141,7 +144,7 @@ vec3 applyHaze(vec3 col, vec3 wp){
   float hAvg = max(0.0, (wp.y + cameraPosition.y) * 0.5);
   float dens = uHazeDensity * exp(-hAvg / uHazeHeight);
   float f = 1.0 - exp(-dist * dens);
-  vec3 hz = skyBase(normalize(vec3(d.x, max(d.y, 0.0) * 0.35, d.z))) * uHazeTint;
+  vec3 hz = skyBase(safeNorm3(vec3(d.x, max(d.y, 0.0) * 0.35, d.z), vec3(0.0, 1.0, 0.0))) * uHazeTint;
   return mix(col, hz, clamp(f, 0.0, 1.0));
 }
 `;

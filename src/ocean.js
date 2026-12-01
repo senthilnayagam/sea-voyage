@@ -282,7 +282,7 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         float sigma2 = lost + micro * micro + wakeVar + wakeFoam * 0.004; float sigma = sqrt(sigma2);
         vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
         float ndv = max(dot(n, V), 0.0);
-        vec2 ahead = normalize(-V.xz + vec2(1e-5, 0.0));
+        vec2 ahead = safeNorm2(-V.xz, safeNorm2(uSpecDir.xz, vec2(1.0, 0.0)));   // straight down there is no 'ahead'
         float slopeAhead = dot(slope, ahead), slopeRight = dot(slope, vec2(-ahead.y, ahead.x));
         float sinGraze = max(V.y, 0.002);
 
@@ -340,7 +340,7 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         float sparkle = 1.0;
         vec3 raw = sheen * min(1.0, mix(uSheenPeak, uSheenPeak * 0.45, inWake) / max(peak, 0.0001)) * sparkle;
         // broken dashes of light laid in a column under the sun
-        float heading = max(dot(ahead, normalize(Ls.xz + vec2(1e-5, 0.0))), 0.0);
+        float heading = max(dot(ahead, safeNorm2(Ls.xz, vec2(1.0, 0.0))), 0.0) * smoothstep(0.995, 0.9, V.y);
         float column = pow(heading, 260.0) * 0.75 + pow(heading, 38.0) * 0.25;
         float tilt = abs(Ls.y - sinGraze) * 0.5;   // looking down (or up) away from the sun height leaves no facets to catch it
         float reachable = exp(-tilt * tilt / (2.0 * 0.062 * 0.062));
@@ -384,9 +384,11 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         alpha = mix(alpha, 1.0, foam);
         { // the sea fades to a darker horizon than the sky above it
           float f = 1.0 - exp(-dist * uHazeDensity);
-          vec3 hz = skyBase(normalize(vec3(-V.x, 0.0, -V.z))) * uHazeTint * 0.5;
+          vec3 hz = skyBase(vec3(safeNorm2(-V.xz, vec2(1.0, 0.0)).x, 0.0, safeNorm2(-V.xz, vec2(1.0, 0.0)).y)) * uHazeTint * 0.5;
           col = mix(col, hz, clamp(f, 0.0, 1.0)); }
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+        // last line of defence: never hand a NaN or Inf to the bloom
+        if (any(isnan(col)) || any(isinf(col)) || isnan(alpha)) { col = vec3(0.02); alpha = 1.0; }
+        gl_FragColor = vec4(max(col, vec3(0.0)), clamp(alpha, 0.0, 1.0));
       }`,
   });
   mat.extensions = { derivatives: true };

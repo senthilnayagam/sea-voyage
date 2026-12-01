@@ -25,7 +25,7 @@ export function makePost(renderer, scene, camera) {
   hp.uniforms.uCap = { value: 8 };
   hp.fragmentShader = `
     uniform sampler2D tDiffuse; uniform float luminosityThreshold; uniform float smoothWidth; uniform float uCap; varying vec2 vUv;
-    void main(){ vec4 texel = texture2D(tDiffuse, vUv); float v = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+    void main(){ vec4 texel = texture2D(tDiffuse, vUv); if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.0); texel.rgb = max(texel.rgb, vec3(0.0)); float v = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
       float keep = min(1.0, uCap / max(v, 1e-4));
       gl_FragColor = mix(vec4(0.0), vec4(texel.rgb * keep, texel.a), smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, v)); }`;
   hp.needsUpdate = true;
