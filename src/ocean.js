@@ -179,6 +179,7 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         vec2 wuv = (p0 - uWakeCenter) / uWakeSize + 0.5;
         float wh = 0.0;
         if (all(greaterThan(wuv, vec2(0.0))) && all(lessThan(wuv, vec2(1.0)))) wh = texture2D(uWakeMap, wuv).r;
+        if (isnan(wh) || isinf(wh)) wh = 0.0;   // a bad texel must never move a vertex to NaN (that tears holes in the sea)
         d.y += wh;
         vWakeH = wh;
         vec3 w = vec3(p0.x + d.x, d.y, p0.y + d.z);

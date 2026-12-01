@@ -62,7 +62,7 @@ export class Wake {
             float fwT = fwidth(phT), fwD = fwidth(phD);
             float wT = clamp(1.15 - Fr * 1.6, 0.12, 1.0) * clamp(1.6 - fwT * 0.5, 0.0, 1.0);
             float wD = clamp(1.6 - fwD * 0.5, 0.0, 1.0) * smoothstep(0.02, 0.12, r);
-            float hT = wT * (pow(0.5 + 0.5 * cos(phT), 2.5) * 2.0 - 0.45), hD = wD * (pow(0.5 + 0.5 * cos(phD), 3.0) * 2.2 - 0.4);
+            float hT = wT * (pow(clamp(0.5 + 0.5 * cos(phT), 0.0, 1.0), 2.5) * 2.0 - 0.45), hD = wD * (pow(clamp(0.5 + 0.5 * cos(phD), 0.0, 1.0), 3.0) * 2.2 - 0.4);
             h = uAmp * decay * cusp * mask * (hT * 0.3 + hD * 1.0) * ageF;
             // bow wave breaking: foam on the first divergent crests near the hull
             float near = smoothstep(uL * 3.0, uL * 0.2, x);
@@ -73,7 +73,7 @@ export class Wake {
           // hull contact: water piled along the sides
           float hb = uB * 0.5 * sqrt(clamp(x / (uL * 0.35), 0.0, 1.0)) * mix(1.0, 0.8, smoothstep(uL * 0.7, uL, x));
           float onHull = step(x, uL * 1.0);
-          float side = exp(-pow((y - hb - 0.15) / (0.18 + 0.03 * uB), 2.0)) * onHull;
+          float sd = (y - hb - 0.15) / (0.18 + 0.03 * uB); float side = exp(-sd * sd) * onHull;
           foam += side * clamp(U * 0.3, 0.0, 1.0) * 0.85 * uFoam * smoothstep(uL * 1.1, uL * 0.05, x);
           float inside = smoothstep(hb * 1.05, hb * 0.8, y) * step(x, uL);
           h = mix(h, min(h, 0.0) - 0.1, inside);   // inside the hull: keep water below the deck
@@ -81,7 +81,7 @@ export class Wake {
           float xs = x - uL * 0.95;
           if (xs > 0.0){
             float w = uB * 0.42 + xs * 0.035;
-            float c = exp(-pow(y / w, 2.0));
+            float yw = y / w; float c = exp(-yw * yw);
             float n = vn(vec2(xs * 0.25, vS * 0.6) + uTime * 0.0) * 0.6 + vn(vec2(xs * 0.9, vS * 1.7)) * 0.4;
             float len = uL * 1.2 + U * U * 1.4;
             float wash = clamp((U - 1.0) * 0.12, 0.0, 1.0) * mix(0.3, 1.1, uPower);
@@ -89,6 +89,7 @@ export class Wake {
             h -= c * 0.06 * uAmp * exp(-xs / len);
           }
           // soft edge so the ribbon never shows its border
+          if (isnan(h) || isinf(h)) h = 0.0; if (isnan(foam) || isinf(foam)) foam = 0.0;
           gl_FragColor = vec4(h, foam, 0.0, 1.0);
         }`,
     });
