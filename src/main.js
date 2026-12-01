@@ -335,8 +335,7 @@ function step(rdt, draw) {
   // world
   land.update(camera.position.x + origin.x, camera.position.z + origin.z, origin);
   land.update2(simT, waves, origin, tod.p.lamps, ocean.uniforms.uSunLight.value);
-  // from straight overhead the gulls are a few pixels across and read as flickering crosses: not in the top shot
-  life.hideBirds = director.shot === 'top' || !!hidden.birds; life.hideDolphins = !!hidden.dolphins;
+  life.hideBirds = !!hidden.birds; life.hideDolphins = !!hidden.dolphins;
   spray.points.visible = !hidden.spray;
   life.update(dt, simT, vessel, origin, tod.p.lamps, spray, camera.position);
   vessel.setLights(tod.p.lamps, simT);
