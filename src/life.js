@@ -6,25 +6,30 @@ import { smallBoat, horizonShip } from './vessels.js';
 // Life on the water: gulls following the wake, dolphins at the bow now and then, ships passing on the horizon,
 // small boats working nearby.
 
+// A gull seen from any side, above included: short white body, long narrow wings bent back at the wrist,
+// grey above with black tips and a white trailing edge, a short fan tail. (The first version, straight
+// wings at right angles to a long body, read as a plus sign from the top-down drone.)
+function poly(pts, colorAt) {
+  const v = [], c = [];
+  for (let i = 1; i < pts.length - 1; i++) for (const p of [pts[0], pts[i], pts[i + 1]]) { v.push(...p); c.push(...colorAt(p)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
+  return g;
+}
 function gullParts() {
-  const body = new THREE.SphereGeometry(0.16, 8, 6); body.scale(1, 0.9, 2.6);
-  const head = new THREE.SphereGeometry(0.11, 8, 6).translate(0, 0.06, 0.42);
-  const beak = new THREE.ConeGeometry(0.03, 0.14, 4).rotateX(Math.PI / 2).translate(0, 0.05, 0.56);
-  const tail = new THREE.BufferGeometry(); tail.setAttribute('position', new THREE.Float32BufferAttribute([0.12, 0, -0.36, -0.12, 0, -0.36, 0, 0.02, -0.62], 3));
-  const bodyG = merge([paint(body, 0xf2f2ee), paint(head, 0xf4f4f0), paint(beak, 0xe8b830), paint(tail, 0xe8e8e4)]); bodyG.computeVertexNormals();
-  // wing: inner and outer panel, outer with a black tip
-  const wing = (s) => {
-    const v = [0, 0, 0.18, 0, 0, -0.14, s * 0.55, 0.0, 0.1, s * 0.55, 0, 0.1, 0, 0, -0.14, s * 0.55, 0, -0.18];
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
-    return paint(g, 0xb8bcc4);
-  };
-  const outer = (s) => {
-    const v = [0, 0, 0.1, 0, 0, -0.18, s * 0.62, 0, -0.12, 0, 0, 0.1, s * 0.62, 0, -0.12, s * 0.5, 0, 0.0];
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
-    const c = []; for (let i = 0; i < 6; i++) { const x = Math.abs(v[i * 3]); const k = x > 0.38 ? 0.1 : 0.72; c.push(k, k, k * 1.04); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
-  };
-  return { bodyG, wingL: wing(1), wingR: wing(-1), outL: outer(1), outR: outer(-1) };
+  const body = new THREE.SphereGeometry(0.13, 10, 8); body.scale(1, 0.95, 2.2);
+  const head = new THREE.SphereGeometry(0.095, 8, 6).translate(0, 0.05, 0.33);
+  const beak = new THREE.ConeGeometry(0.022, 0.11, 4).rotateX(Math.PI / 2).translate(0, 0.04, 0.46);
+  const white = [0.93, 0.93, 0.91], grey = [0.56, 0.59, 0.63], black = [0.06, 0.06, 0.07];
+  const tail = poly([[0, 0.01, -0.22], [0.09, 0, -0.27], [0.07, 0, -0.42], [0, 0, -0.45], [-0.07, 0, -0.42], [-0.09, 0, -0.27]], () => white);
+  const bodyG = merge([paint(body, 0xf0f0ec), paint(head, 0xf4f4f0), paint(beak, 0xe0b030), tail]); bodyG.computeVertexNormals();
+  const flip = (pts, s) => (s > 0 ? pts : pts.map(([x, y, z]) => [-x, y, z]).reverse());
+  // inner wing: root to wrist, leading edge slightly forward, white trailing edge
+  const inner = (s) => poly(flip([[0, 0, 0.09], [0.42, 0.01, 0.15], [0.42, 0, -0.05], [0, 0, -0.14]], s),
+    ([, , z]) => (z < -0.08 ? white : grey));
+  // outer wing: swept back to a narrow tip, black from mid-span out
+  const outer = (s) => poly(flip([[0, 0, 0.15], [0.3, 0, 0.04], [0.56, 0, -0.3], [0.24, 0, -0.15], [0, 0, -0.05]], s),
+    ([x]) => (Math.abs(x) > 0.28 ? black : grey));
+  return { bodyG, wingL: inner(1), wingR: inner(-1), outL: outer(1), outR: outer(-1) };
 }
 
 function dolphinGeometry() {
@@ -53,9 +58,9 @@ export class Life {
       const g = new THREE.Group(); const body = new THREE.Mesh(gp.bodyG, this.mat); g.add(body);
       const wl = new THREE.Group(), wr = new THREE.Group(); g.add(wl, wr);
       wl.add(new THREE.Mesh(gp.wingL, this.mat)); wr.add(new THREE.Mesh(gp.wingR, this.mat));
-      const ol = new THREE.Group(), or = new THREE.Group(); ol.position.x = 0.55; or.position.x = -0.55; wl.add(ol); wr.add(or);
+      const ol = new THREE.Group(), or = new THREE.Group(); ol.position.x = 0.42; or.position.x = -0.42; wl.add(ol); wr.add(or);
       ol.add(new THREE.Mesh(gp.outL, this.mat)); or.add(new THREE.Mesh(gp.outR, this.mat));
-      g.scale.setScalar(1.0); scene.add(g);
+      g.scale.setScalar(0.8); scene.add(g);
       this.birds.push({ g, wl, wr, ol, or, ph: Math.random() * 100, flap: 0, seed: Math.random() * 100, pos: new THREE.Vector3(), vel: new THREE.Vector3(), alive: 1 });
     }
     const dg = dolphinGeometry();
@@ -142,9 +147,9 @@ export class Life {
       if (b.flapT < -4 - (s % 3)) b.flapT = 1.2 + (s % 1.5);
       const flapping = b.flapT > 0 || acc.y > 2.5;
       b.ph += dt * (flapping ? 11 : 0);
-      const wa = flapping ? Math.sin(b.ph) * 0.65 : 0.08 + Math.sin(t * 1.3 + s) * 0.05;
-      b.wl.rotation.z = wa; b.wr.rotation.z = -wa; b.ol.rotation.z = flapping ? Math.sin(b.ph - 0.8) * 0.35 - 0.12 : -0.18; b.or.rotation.z = -b.ol.rotation.z;
-      b.g.visible = birdAlive > 0.05 && b.pos.distanceTo(camPos) > 9; b.g.scale.setScalar(Math.max(0.01, birdAlive));
+      const wa = flapping ? Math.sin(b.ph) * 0.55 + 0.1 : 0.16 + Math.sin(t * 1.3 + s) * 0.04;
+      b.wl.rotation.z = wa; b.wr.rotation.z = -wa; b.ol.rotation.z = flapping ? Math.sin(b.ph - 0.8) * 0.35 - 0.2 : -0.3; b.or.rotation.z = -b.ol.rotation.z;
+      b.g.visible = birdAlive > 0.05 && b.pos.distanceTo(camPos) > 9; b.g.scale.setScalar(0.8 * Math.max(0.01, birdAlive));
     }
     // dolphins riding the bow wave now and then
     if (this.podT < 0) {
