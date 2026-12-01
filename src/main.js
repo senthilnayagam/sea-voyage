@@ -274,7 +274,7 @@ function renderReflection() {
   renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, mirrorCam); renderer.setRenderTarget(null);
   renderer.clippingPlanes = [];
   renderer.shadowMap.autoUpdate = shadows;
-  ocean.mesh.visible = true; spray.points.visible = true; sky.mat.uniforms.uShowSun.value = 1;
+  ocean.mesh.visible = true; spray.points.visible = !hidden.spray; sky.mat.uniforms.uShowSun.value = 1;
   reflMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse);
   ocean.uniforms.uReflMatrix.value.copy(reflMatrix);
 }
@@ -290,6 +290,7 @@ function renderBed() {
 bedScene.overrideMaterial = land.bedMat;
 
 let slamEvt = 0, topEV = 1;
+const hidden = {};   // console: __voyage.hide('birds' | 'dolphins' | 'spray' | 'wake', true/false)
 let warmLeft = +(Q.get('warm') || 0);
 function tick() {
   let rdt = Math.min(clock.getDelta(), 1 / 20);
@@ -334,6 +335,9 @@ function step(rdt, draw) {
   // world
   land.update(camera.position.x + origin.x, camera.position.z + origin.z, origin);
   land.update2(simT, waves, origin, tod.p.lamps, ocean.uniforms.uSunLight.value);
+  // from straight overhead the gulls are a few pixels across and read as flickering crosses: not in the top shot
+  life.hideBirds = director.shot === 'top' || !!hidden.birds; life.hideDolphins = !!hidden.dolphins;
+  spray.points.visible = !hidden.spray;
   life.update(dt, simT, vessel, origin, tod.p.lamps, spray, camera.position);
   vessel.setLights(tod.p.lamps, simT);
   director.update(rdt * (state.timeScale < 1 ? state.timeScale : 1));
@@ -362,6 +366,6 @@ window.__worldTaste = {
   setCamera(name) { const m = camMap[name]; if (!m) return; director.mode = 'manual'; director.cut(m[0], { ...m[1], dur: 10 }); director.frozen = 0.5; },
   setTimeScale(s) { state.timeScale = s; },
 };
-window.__voyage = { setReflectionLimit: (max, sheen) => { ocean.uniforms.uSpecMax.value = max; if (sheen != null) ocean.uniforms.uSheenPeak.value = sheen; }, warming: () => warmLeft, THREE, ocean, scene, camera, bedRT, wake, setVessel, setLocation, tod, director, state, get vessel() { return vessel; }, land, waves, origin, U, renderer, post };
+window.__voyage = { hide: (what, on = true) => { hidden[what] = on; if (what === 'wake') wake.mat.uniforms.uFoam.value = on ? 0 : 1; return hidden; }, setReflectionLimit: (max, sheen) => { ocean.uniforms.uSpecMax.value = max; if (sheen != null) ocean.uniforms.uSheenPeak.value = sheen; }, warming: () => warmLeft, THREE, ocean, scene, camera, bedRT, wake, setVessel, setLocation, tod, director, state, get vessel() { return vessel; }, land, waves, origin, U, renderer, post };
 
 requestAnimationFrame(tick);

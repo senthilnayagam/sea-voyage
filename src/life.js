@@ -149,7 +149,7 @@ export class Life {
       b.ph += dt * (flapping ? 11 : 0);
       const wa = flapping ? Math.sin(b.ph) * 0.55 + 0.1 : 0.16 + Math.sin(t * 1.3 + s) * 0.04;
       b.wl.rotation.z = wa; b.wr.rotation.z = -wa; b.ol.rotation.z = flapping ? Math.sin(b.ph - 0.8) * 0.35 - 0.2 : -0.3; b.or.rotation.z = -b.ol.rotation.z;
-      b.g.visible = birdAlive > 0.05 && b.pos.distanceTo(camPos) > 9; b.g.scale.setScalar(0.8 * Math.max(0.01, birdAlive));
+      b.g.visible = !this.hideBirds && birdAlive > 0.05 && b.pos.distanceTo(camPos) > 9; b.g.scale.setScalar(0.8 * Math.max(0.01, birdAlive));
     }
     // dolphins riding the bow wave now and then
     if (this.podT < 0) {
@@ -171,7 +171,7 @@ export class Life {
         if (ph < 0.38) { const q = ph / 0.38; y = -0.6 + Math.sin(q * Math.PI) * 1.6; pitch = Math.cos(q * Math.PI) * 0.75; }
         else { const q = (ph - 0.38) / 0.62; y = -0.6 - Math.sin(q * Math.PI) * 1.0; pitch = -Math.cos(q * Math.PI) * 0.25; }
         const wh = W.height(lx, lz);
-        d.m.visible = true; d.m.position.set(lx, wh + y, lz); d.m.rotation.order = 'YXZ'; d.m.rotation.set(-pitch, vessel.psi, Math.sin(t + i) * 0.1); d.m.scale.setScalar(1.05);
+        d.m.visible = !this.hideDolphins; d.m.position.set(lx, wh + y, lz); d.m.rotation.order = 'YXZ'; d.m.rotation.set(-pitch, vessel.psi, Math.sin(t + i) * 0.1); d.m.scale.setScalar(1.05);
         const crossing = (d.prevY < 0) !== (y < 0); d.prevY = y;
         if (crossing && spray) spray.emit(lx, wh, lz, f.x * vessel.u * 0.8, 2.5, f.z * vessel.u * 0.8, 0.8, 24, 0.12, 0.9);
       });
