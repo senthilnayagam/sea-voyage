@@ -234,7 +234,7 @@ function updateUniforms(dt) {
   ou.uReflMix.value = THREE.MathUtils.lerp(state.loc === 'fjord' ? 0.62 : 0.8, 0.12, THREE.MathUtils.smoothstep(windSmooth, 1.0, 6));
   if (window.__dbg?.refl != null) ou.uReflMix.value = window.__dbg.refl;
   ou.uWindy.value = THREE.MathUtils.smoothstep(windSmooth, 0.5, 9);
-  ou.uTwinkle.value = (simT * 7) % 4096;
+  ou.uTwinkle.value = (simT * 3) % 4096;   // facets change at most ~3 times a second
   ou.uScreenH.value = renderer.getDrawingBufferSize(tmpV2).y;
   ou.uProj.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]);
   // lights for night reflections
@@ -295,7 +295,7 @@ function tick() {
   let rdt = Math.min(clock.getDelta(), 1 / 20);
   // headless captures: fast-forward the simulation so wakes and motion are as they would be in real time
   if (warmLeft > 0) { for (let k = 0; k < 30 && warmLeft > 0; k++) { step(1 / 30, false); warmLeft -= 1 / 30; } }
-  if (Q.has('fixed')) rdt = 1 / 30;
+  if (Q.has('fixed')) rdt = Q.get('fixed') === '60' ? 1 / 60 : 1 / 30;
   step(rdt, true);
   requestAnimationFrame(tick);
 }
