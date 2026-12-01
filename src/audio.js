@@ -4,9 +4,9 @@
 export class Audio {
   constructor() { this.ctx = null; this.vol = 0.8; this.muted = false; }
   start() {
-    if (this.ctx) { this.ctx.resume(); return; }
+    if (this.ctx) { if (!this.muted) this.ctx.resume(); return; }
     const ctx = (this.ctx = new (window.AudioContext || window.webkitAudioContext)());
-    this.master = ctx.createGain(); this.master.gain.value = this.vol;
+    this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : this.vol;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
     this.master.connect(comp).connect(ctx.destination);
     // reverb from generated noise
@@ -41,6 +41,7 @@ export class Audio {
     this.engine = gain(0); this.engineF = filt('lowpass', 400, 1.2); this.engineF.connect(this.engine).connect(this.master);
     this.engNodes = [];
     this.nextGull = 3; this.nextHorn = 25 + Math.random() * 30; this.nextBell = 2; this.lastRollV = 0; this.creakCool = 0; this.slapT = 0;
+    if (this.muted) ctx.suspend();
   }
   setVessel(cfg) {
     if (!this.ctx) { this.pendingVessel = cfg; return; }
@@ -108,10 +109,16 @@ export class Audio {
       o.connect(g); g.connect(this.verb); g.connect(this.master); o.start(t); o.stop(t + d + 0.1);
     }
   }
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : this.vol, this.ctx.currentTime, 0.1); }
+  // Muted: fade out, then suspend the whole audio graph so it costs nothing; unmuting resumes it.
+  setMuted(m) {
+    this.muted = m;
+    if (!this.ctx) return;
+    if (m) { this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05); clearTimeout(this._sus); this._sus = setTimeout(() => { if (this.muted) this.ctx.suspend(); }, 300); }
+    else { clearTimeout(this._sus); this.ctx.resume(); this.master.gain.setTargetAtTime(this.vol, this.ctx.currentTime, 0.1); }
+  }
   // s: { speed, maxSpeed, throttle, wind, rollV, shot, camH, night, birds, bellDist, slam }
   update(dt, s) {
-    if (!this.ctx) return;
+    if (!this.ctx || this.muted) return;
     const ctx = this.ctx, now = ctx.currentTime, k = 0.25;
     const cfg = this.cfg || {};
     const sf = Math.min(1, s.speed / Math.max(cfg.maxSpeed || 5, 1));

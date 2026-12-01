@@ -15,7 +15,7 @@ npm run gallery    # dev server opening http://localhost:5173/gallery: proof sho
 
 Pick a vessel and some waters on the start screen, then press **Set sail**. The voyage opens in director mode.
 
-URL options: `?vessel=fishing|yacht|tallship|launch|liner`, `?loc=tropical|med|india|atlantic|fjord`, `?time=golden|sunset|dusk|night|dawn`, `?cam=chase|water|cliff|deck|top|headland`, `?hud=0` (no UI at all, for recording), `?auto=1&director=1` (skip the start screen and go straight into director mode).
+URL options: `?vessel=fishing|yacht|tallship|launch|liner`, `?loc=tropical|med|india|atlantic|fjord`, `?time=golden|sunset|dusk|night|dawn`, `?cam=chase|water|cliff|deck|top|headland`, `?hud=0` (no UI at all, for recording), `?sound=0` (start silent), `?auto=1&director=1` (skip the start screen and go straight into director mode).
 
 ## Controls
 
@@ -29,7 +29,7 @@ URL options: `?vessel=fishing|yacht|tallship|launch|liner`, `?loc=tropical|med|i
 | **V / L** | Next vessel / next waters, without reloading |
 | **T** | Let time pass (+90 s) |
 | **H** | Sound a ship's horn |
-| **M** | Mute |
+| **M** | Sound on/off. Also a toggle on the start screen and a corner button in manual mode. The choice is remembered between visits; `?sound=0` or `?sound=1` overrides it |
 | **F** | Fullscreen |
 
 ## What's in it

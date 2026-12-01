@@ -77,6 +77,12 @@ let vessel = null;
 
 const post = makePost(renderer, scene, camera);
 const audio = new Audio();
+// Sound setting: remembered between visits; ?sound=0 or ?sound=1 overrides it.
+const SOUND_KEY = 'voyage.sound';
+let soundOn = true;
+try { soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { /* storage unavailable */ }
+if (Q.get('sound') === '0') soundOn = false; else if (Q.get('sound') === '1') soundOn = true;
+audio.muted = !soundOn;
 const director = new Director(camera, { vessel: () => vessel, land, waves, tod, origin, spray, lens: post.lens });
 
 function setLocation(key, first = false) {
@@ -136,6 +142,16 @@ function buildChoices() {
   mk($('locations'), LOCATION_KEYS, LOCATIONS, state.loc, (k) => { if (k !== state.loc) setLocation(k); });
 }
 buildChoices();
+const soundEl = $('sound');
+function setSound(on) {
+  audio.setMuted(!on);
+  try { localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch (e) { /* storage unavailable */ }
+  soundEl.textContent = on ? 'Sound on' : 'Sound off'; soundEl.classList.toggle('off', !on);
+  $('soundOpt').textContent = on ? 'On' : 'Off'; $('soundOpt').classList.toggle('on', on);
+}
+setSound(soundOn);
+soundEl.onclick = (e) => { e.stopPropagation(); setSound(audio.muted); };
+$('soundOpt').onclick = () => setSound(audio.muted);
 let toastTimer = 0;
 function toast(msg) { if (!HUD || director.mode === 'director') return; toastEl.textContent = msg; toastEl.classList.add('on'); toastTimer = 2.4; }
 function sail() {
@@ -165,7 +181,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') { const k = VESSEL_KEYS[(VESSEL_KEYS.indexOf(state.vessel) + 1) % VESSEL_KEYS.length]; setVessel(k); director.cut(director.shot, { dur: director.dur }); toast(VESSELS[k].name); }
   if (e.code === 'KeyL') { const k = LOCATION_KEYS[(LOCATION_KEYS.indexOf(state.loc) + 1) % LOCATION_KEYS.length]; setLocation(k); director.cut(director.shot, { dur: director.dur }); toast(LOCATIONS[k].name); }
   if (e.code === 'KeyT') { tod.t += 90; toast('Time passes'); }
-  if (e.code === 'KeyM') audio.setMuted(!audio.muted);
+  if (e.code === 'KeyM') { setSound(audio.muted); toast(audio.muted ? 'Sound off' : 'Sound on'); }
   if (e.code === 'KeyH') audio.horn();
   if (e.code === 'KeyF') { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
 });
@@ -354,6 +370,7 @@ function step(rdt, draw) {
   renderReflection();
   post.composer.render(rdt);
   if (toastTimer > 0) { toastTimer -= rdt; if (toastTimer <= 0) toastEl.classList.remove('on'); }
+  soundEl.classList.toggle('show', HUD && state.started && director.mode !== 'director');
 }
 let bedDirty = true;
 
