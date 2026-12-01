@@ -2,6 +2,8 @@
 
 ![hero](docs/hero.jpg)
 
+**Live demo: https://senthilnayagam.github.io/sea-voyage/** (needs a WebGL2 browser; a dedicated GPU gives 60 fps)
+
 An endless, cinematic sea voyage in the browser. Golden hour slides into sunset, dusk and a moonlit night. The boats, ships, ocean, coastline, islands, sky, weather and sound are all generated in code: the build contains no image files and no 3D model files.
 
 ## Run
