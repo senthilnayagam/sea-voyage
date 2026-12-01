@@ -308,13 +308,21 @@ bedScene.overrideMaterial = land.bedMat;
 let slamEvt = 0, topEV = 1;
 const hidden = {};   // console: __voyage.hide('birds' | 'dolphins' | 'spray' | 'wake', true/false)
 let warmLeft = +(Q.get('warm') || 0);
+// ?fixed=N steps the simulation exactly 1/N s per frame, however long a frame takes (captures, recordings).
+const FIXED_DT = Q.has('fixed') ? 1 / (+Q.get('fixed') || 30) : 0;
+// ?record=1: no free-running loop; the recorder calls __voyage.advance() once per video frame.
+const RECORD = Q.get('record') === '1';
 function tick() {
   let rdt = Math.min(clock.getDelta(), 1 / 20);
   // headless captures: fast-forward the simulation so wakes and motion are as they would be in real time
   if (warmLeft > 0) { for (let k = 0; k < 30 && warmLeft > 0; k++) { step(1 / 30, false); warmLeft -= 1 / 30; } }
-  if (Q.has('fixed')) rdt = Q.get('fixed') === '60' ? 1 / 60 : 1 / 30;
+  if (FIXED_DT) rdt = FIXED_DT;
   step(rdt, true);
-  requestAnimationFrame(tick);
+  if (!RECORD) requestAnimationFrame(tick);
+}
+function advance() {
+  while (warmLeft > 0) { step(1 / 30, false); warmLeft -= 1 / 30; }
+  step(FIXED_DT || 1 / 60, true);
 }
 function step(rdt, draw) {
   const dt = rdt * state.timeScale; simT += dt; frame++;
@@ -382,6 +390,6 @@ window.__worldTaste = {
   setCamera(name) { const m = camMap[name]; if (!m) return; director.mode = 'manual'; director.cut(m[0], { ...m[1], dur: 10 }); director.frozen = 0.5; },
   setTimeScale(s) { state.timeScale = s; },
 };
-window.__voyage = { hide: (what, on = true) => { hidden[what] = on; if (what === 'wake') wake.mat.uniforms.uFoam.value = on ? 0 : 1; return hidden; }, setReflectionLimit: (max, sheen) => { ocean.uniforms.uSpecMax.value = max; if (sheen != null) ocean.uniforms.uSheenPeak.value = sheen; }, warming: () => warmLeft, THREE, ocean, scene, camera, bedRT, wake, setVessel, setLocation, tod, director, state, get vessel() { return vessel; }, land, waves, origin, U, renderer, post };
+window.__voyage = { advance, gpu: () => { const gl = renderer.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); }, hide: (what, on = true) => { hidden[what] = on; if (what === 'wake') wake.mat.uniforms.uFoam.value = on ? 0 : 1; return hidden; }, setReflectionLimit: (max, sheen) => { ocean.uniforms.uSpecMax.value = max; if (sheen != null) ocean.uniforms.uSheenPeak.value = sheen; }, warming: () => warmLeft, THREE, ocean, scene, camera, bedRT, wake, setVessel, setLocation, tod, director, state, get vessel() { return vessel; }, land, waves, origin, U, renderer, post };
 
-requestAnimationFrame(tick);
+if (!RECORD) requestAnimationFrame(tick);

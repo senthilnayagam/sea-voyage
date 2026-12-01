@@ -7,12 +7,14 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "gallery": "vite --host --open /gallery"
+    "gallery": "vite --host --open /gallery",
+    "video": "node tools/video.mjs"
   },
   "dependencies": {
     "three": "^0.181.0"
   },
   "devDependencies": {
+    "playwright": "^1.65.1",
     "vite": "^7.0.0",
     "vite-plugin-singlefile": "^2.3.0"
   }

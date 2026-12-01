@@ -17,6 +17,25 @@ Pick a vessel and some waters on the start screen, then press **Set sail**. The 
 
 URL options: `?vessel=fishing|yacht|tallship|launch|liner`, `?loc=tropical|med|india|atlantic|fjord`, `?time=golden|sunset|dusk|night|dawn`, `?cam=chase|water|cliff|deck|top|headland`, `?hud=0` (no UI at all, for recording), `?sound=0` (start silent), `?auto=1&director=1` (skip the start screen and go straight into director mode).
 
+## Record a video
+
+```bash
+npm run video -- --width 1920 --height 1080 --fps 60 --seconds 10
+npm run video -- --res 3840x2160 --fps 30 --seconds 20 --vessel tallship --loc fjord --time sunset --cam chase
+npm run video -- --help        # every option
+```
+
+Every frame advances the world by exactly 1/fps seconds, so the video is perfectly smooth at the requested rate
+however long each frame takes to render. Options:
+- `--cam`: `director` (default, cuts every 6–10 s), `chase`, `water`, `cliff`, `deck`, `rail`, `top` or `headland`
+- `--vessel`, `--loc` and `--time`: as in the URL options above
+- `--warm`: seconds sailed before recording, so the wake has formed (default 20)
+- `--codec prores`: writes a .mov for editing
+- `--headed`: shows the browser window while recording
+
+Videos go to `recordings/` and have no sound. Needs ffmpeg (`brew install ffmpeg`) and Google Chrome, or run
+`npx playwright install chromium` once.
+
 ## Controls
 
 | Key | |
