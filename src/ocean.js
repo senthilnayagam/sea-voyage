@@ -362,16 +362,16 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         { float m = max(spec.r, max(spec.g, spec.b)); float k = uSpecMax * (1.0 - exp(-m / uSpecMax)); spec *= k / max(m, 1e-4); }
 
         // foam: whitecaps on compressed crests, the wake, surf; detail fades once it is smaller than a pixel
-        float ft = mix(foamTexP(p * 0.5 + vec2(uTime * 0.05, 0.0), 512.0), 0.5, smoothstep(0.6, 1.6, foot));
-        float ft2 = mix(foamTexP(p * 1.25 - vec2(0.0, uTime * 0.08), 1280.0), 0.5, smoothstep(0.25, 0.7, foot));
-        float cap = smoothstep(0.55, 0.12, J) * uWhitecaps;
-        float capF = cap * smoothstep(0.2, 0.75, ft * 0.6 + ft2 * 0.6);
+        // one soft, streaky foam texture (periodic fbm, averaged away below the pixel footprint). The cellular
+        // pattern used before made whitecaps pop in and out as blocky blobs.
+        float fs = fbmP(p * 0.5 + vec2(uTime * 0.03, 0.0), 512.0) * 0.6 + fbmP(p * 0.125 - vec2(0.0, uTime * 0.01), 128.0) * 0.4;
+        fs = mix(fs, 0.5, smoothstep(0.4, 1.5, foot));
+        float cap = smoothstep(0.72, 0.15, J) * uWhitecaps;
+        float capF = cap * smoothstep(0.42, 0.85, fs + cap * 0.2) * 0.8;
         float surfBand = 0.5 + 0.5 * sin(depth * 2.5 - uTime * 1.3 + vnoiseP(p * 0.0625, 64.0) * 6.0);
         float shore = smoothstep(1.6, 0.05, depth) * (0.35 + 0.65 * surfBand) * step(-150.0, bed);
-        float shoreF = shore * uSurf * smoothstep(0.15, 0.6, ft2 * 0.8 + 0.3 * (1.0 - depth));
+        float shoreF = shore * uSurf * smoothstep(0.3, 0.7, fs * 0.9 + 0.3 * (1.0 - depth));
         float wf = clamp(wakeFoam, 0.0, 1.5);
-        float fs = fbmP(p * 0.5 + vec2(uTime * 0.03, 0.0), 512.0) * 0.6 + fbmP(p * 0.125, 128.0) * 0.4;
-        fs = mix(fs, 0.5, smoothstep(0.4, 1.5, foot));
         float wakeF = clamp(wf * smoothstep(0.2, 0.75, fs * 0.8 + wf * 0.35), 0.0, 0.92);
         float foam = clamp(max(max(capF, shoreF), wakeF), 0.0, 1.0) * smoothstep(9000.0, 1500.0, dist);
         vec3 foamCol = vec3(0.92, 0.95, 0.97) * (uSunLight * (max(dot(n, L), 0.0) * 0.8 + 0.2) + uAmbient * 1.4);
