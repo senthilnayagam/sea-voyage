@@ -153,6 +153,8 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
     uLightPos: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -1000, 0)) },
     uLightCol: { value: Array.from({ length: 8 }, () => new THREE.Color(0, 0, 0)) },
     uRipple: { value: rippleTex }, uWindy: { value: 0.3 }, uTwinkle: { value: 0 }, uScreenH: { value: 1080 }, uProj: { value: new THREE.Vector2(1, 1) },
+    // the reflection threshold: the brightest any glint may get (HDR), and the level the smooth sheen is held to
+    uSpecMax: { value: 4.0 }, uSheenPeak: { value: 1.2 },
   };
 
   const mat = new THREE.ShaderMaterial({
@@ -194,7 +196,7 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
       uniform sampler2D uBedMap; uniform vec2 uBedCenter; uniform float uBedSize;
       uniform sampler2D uReflMap; uniform mat4 uReflMatrix;
       uniform vec3 uLightPos[8]; uniform vec3 uLightCol[8];
-      uniform sampler2D uRipple; uniform float uWindy, uTwinkle, uScreenH; uniform vec2 uProj;
+      uniform sampler2D uRipple; uniform float uWindy, uTwinkle, uScreenH, uSpecMax, uSheenPeak; uniform vec2 uProj;
       varying vec3 vWorld; varying vec2 vP0; varying float vSpacing; varying float vWakeH;
 
       // Glints (after golden-line): a world grid of facets, each flashing on its own quantised clock. Mean 1, so
@@ -335,8 +337,8 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         float sunUp = smoothstep(-0.008, 0.028, Ls.y);
         vec3 sheen = uSpecColor * lobe * sunUp * 0.5;
         float peak = max(sheen.x, max(sheen.y, sheen.z));
-        float sparkle = mix(1.0, facet * 0.92 + 0.08, smoothstep(0.12, 1.1, peak) * (1.0 - 0.85 * inWake));
-        vec3 raw = sheen * min(1.0, mix(2.1, 0.9, inWake) / max(peak, 0.0001)) * sparkle;
+        float sparkle = mix(1.0, min(facet, 3.0) * 0.6 + 0.4, smoothstep(0.12, 1.1, peak) * (1.0 - 0.85 * inWake));
+        vec3 raw = sheen * min(1.0, mix(uSheenPeak, uSheenPeak * 0.45, inWake) / max(peak, 0.0001)) * sparkle;
         // broken dashes of light laid in a column under the sun
         float heading = max(dot(ahead, normalize(Ls.xz + vec2(1e-5, 0.0))), 0.0);
         float column = pow(heading, 260.0) * 0.75 + pow(heading, 38.0) * 0.25;
@@ -344,8 +346,8 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
         float reachable = exp(-tilt * tilt / (2.0 * 0.062 * 0.062));
         float torn = vnoiseP(vec2(p.x / 8.0, p.y / 4.0) + uTime * 0.05, 128.0) * vnoiseP(vec2(p.x + p.y, p.y - p.x) / 32.0 - uTime * 0.03, 32.0);
         float dashes = smoothstep(0.08, 0.25, torn) * (facet * 0.5 + 0.5);
-        vec3 path = uSpecColor * column * reachable * dashes * sunUp * 0.22 * (1.0 - 0.7 * inWake);
-        vec3 spec = min(raw + path, vec3(22.0));
+        vec3 path = uSpecColor * column * reachable * dashes * sunUp * 0.12 * (1.0 - 0.7 * inWake);
+        vec3 spec = raw + path;
 
         // lights on the water at night: long soft streaks
         for (int i = 0; i < 8; i++){
@@ -353,8 +355,11 @@ export function makeOcean(U, waves, { wakeTex, bedTex, reflTex, rippleTex } = {}
           vec3 ld = uLightPos[i] - vWorld; float ll = length(ld); ld /= ll;
           vec3 hh = normalize(ld + V); float nhh = max(dot(n, hh), 0.0);
           float a2l = 0.012 + sigma2 * 2.5; float dl = nhh * nhh * (a2l - 1.0) + 1.0;
-          spec += lc * min(a2l / (3.14159 * dl * dl), 40.0) * 0.008 / (1.0 + ll * ll * 0.00004);
+          spec += lc * min(a2l / (3.14159 * dl * dl), 40.0) * 0.005 / (1.0 + ll * ll * 0.00004);
         }
+
+        // the threshold: no reflection brighter than uSpecMax, with a soft knee so highlights roll off rather than clip
+        { float m = max(spec.r, max(spec.g, spec.b)); float k = uSpecMax * (1.0 - exp(-m / uSpecMax)); spec *= k / max(m, 1e-4); }
 
         // foam: whitecaps on compressed crests, the wake, surf; detail fades once it is smaller than a pixel
         float ft = mix(foamTexP(p * 0.5 + vec2(uTime * 0.05, 0.0), 512.0), 0.5, smoothstep(0.6, 1.6, foot));

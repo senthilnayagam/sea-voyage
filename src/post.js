@@ -15,10 +15,10 @@ export function makePost(renderer, scene, camera) {
   rt.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.FloatType);
   const composer = new EffectComposer(renderer, rt);
   const rp = new RenderPass(scene, camera); composer.addPass(rp);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.38, 0.5, 3.0); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.5, 3.2); composer.addPass(bloom);
   // the most any one pixel may give to the bloom: a lone hot glint can't blossom and flicker (golden-line)
   const hp = bloom.materialHighPassFilter;
-  hp.uniforms.uCap = { value: 30 };
+  hp.uniforms.uCap = { value: 6 };
   hp.fragmentShader = `
     uniform sampler2D tDiffuse; uniform float luminosityThreshold; uniform float smoothWidth; uniform float uCap; varying vec2 vUv;
     void main(){ vec4 texel = texture2D(tDiffuse, vUv); float v = dot(texel.rgb, vec3(0.299, 0.587, 0.114));

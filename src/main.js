@@ -362,6 +362,6 @@ window.__worldTaste = {
   setCamera(name) { const m = camMap[name]; if (!m) return; director.mode = 'manual'; director.cut(m[0], { ...m[1], dur: 10 }); director.frozen = 0.5; },
   setTimeScale(s) { state.timeScale = s; },
 };
-window.__voyage = { warming: () => warmLeft, THREE, ocean, scene, camera, bedRT, wake, setVessel, setLocation, tod, director, state, get vessel() { return vessel; }, land, waves, origin, U, renderer, post };
+window.__voyage = { setReflectionLimit: (max, sheen) => { ocean.uniforms.uSpecMax.value = max; if (sheen != null) ocean.uniforms.uSheenPeak.value = sheen; }, warming: () => warmLeft, THREE, ocean, scene, camera, bedRT, wake, setVessel, setLocation, tod, director, state, get vessel() { return vessel; }, land, waves, origin, U, renderer, post };
 
 requestAnimationFrame(tick);
